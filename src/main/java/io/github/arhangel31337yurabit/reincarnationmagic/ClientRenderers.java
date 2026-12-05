@@ -1,9 +1,13 @@
 package io.github.arhangel31337yurabit.reincarnationmagic;
 
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
@@ -18,6 +22,22 @@ public final class ClientRenderers {
             MenuScreens.register(ReincarnationMagic.MAGIC_MENU.get(), MagicScreen::new);
             MenuScreens.register(ReincarnationMagic.CHARACTER_MENU.get(), CharacterScreen::new);
         });
+    }
+
+    @SubscribeEvent
+    public static void registerWhiteSpaceEffects(RegisterDimensionSpecialEffectsEvent event) {
+        event.register(ResourceLocation.fromNamespaceAndPath(ReincarnationMagic.ID, "white_space"),
+                new DimensionSpecialEffects(Float.NaN, false, DimensionSpecialEffects.SkyType.NONE, true, true) {
+                    @Override
+                    public Vec3 getBrightnessDependentFogColor(Vec3 color, float brightness) {
+                        return new Vec3(1, 1, 1);
+                    }
+
+                    @Override
+                    public boolean isFoggyAt(int x, int z) {
+                        return false;
+                    }
+                });
     }
 
     @SubscribeEvent

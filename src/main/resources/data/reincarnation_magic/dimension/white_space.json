@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:overworld",
+  "type": "reincarnation_magic:white_space",
   "generator": {
     "type": "minecraft:flat",
     "settings": {
