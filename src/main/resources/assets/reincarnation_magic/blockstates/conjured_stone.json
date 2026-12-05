@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "minecraft:block/cobblestone"
+      "model": "reincarnation_magic:block/conjured_stone"
     }
   }
 }

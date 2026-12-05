@@ -14,6 +14,8 @@ final class MagicMenu extends AbstractContainerMenu {
     private final DataSlot controls = addDataSlot(DataSlot.standalone());
     private final DataSlot mana = addDataSlot(DataSlot.standalone());
     private final DataSlot silent = addDataSlot(DataSlot.standalone());
+    private final DataSlot silentHigh = addDataSlot(DataSlot.standalone());
+    private final DataSlot knownHigh = addDataSlot(DataSlot.standalone());
     private final DataSlot known = addDataSlot(DataSlot.standalone());
     private final DataSlot selected = addDataSlot(DataSlot.standalone());
 
@@ -29,13 +31,17 @@ final class MagicMenu extends AbstractContainerMenu {
             maxMana.set(CharacterProfiles.manaLimit(player));
             CharacterProfile profile = CharacterProfiles.get(player);
             controls.set(profile == null ? 0 : profile.factor().ordinal());
-            silent.set(SpellKnowledge.silentMask(player));
-            known.set(SpellKnowledge.known(player));
+            int silentMask = SpellKnowledge.silentMask(player);
+            int knownMask = SpellKnowledge.known(player);
+            silent.set(silentMask & 0xFFFF);
+            silentHigh.set(silentMask >>> 16);
+            known.set(knownMask & 0xFFFF);
+            knownHigh.set(knownMask >>> 16);
             selected.set(SpellKnowledge.selected(player).ordinal());
         }
     }
 
-    boolean knows(Spell spell) { return (known.get() & spell.mask()) != 0; }
+    boolean knows(Spell spell) { return (((known.get() & 0xFFFF) | knownHigh.get() << 16) & spell.mask()) != 0; }
 
     int mana() { return mana.get(); }
 
@@ -53,7 +59,7 @@ final class MagicMenu extends AbstractContainerMenu {
 
     int practiceCount() { return factor() == CharacterProfile.Factor.CONTROL ? 3 : 5; }
 
-    boolean knowsSilent(Spell spell) { return (silent.get() & spell.mask()) != 0; }
+    boolean knowsSilent(Spell spell) { return (((silent.get() & 0xFFFF) | silentHigh.get() << 16) & spell.mask()) != 0; }
 
     @Override
     public void broadcastChanges() {

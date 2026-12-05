@@ -6,6 +6,9 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -30,21 +33,52 @@ final class SpellEffects {
             case WIND_GUST -> bolt(player, ParticleTypes.CLOUD, 12, 2, 0, 1.8);
             case MANA_BURST -> burst(player);
             case MANA_STREAM -> bolt(player, ParticleTypes.END_ROD, 26, 12, 0, 0.6);
+            case FROST_RAY -> bolt(player, ParticleTypes.SNOWFLAKE, 18, 5, 0, 0, MobEffects.MOVEMENT_SLOWDOWN);
+            case TIDAL_WAVE -> pulse(player, ParticleTypes.SPLASH, 6, 5, 0, 1.7);
+            case WATER_VEIL -> effect(player, MobEffects.WATER_BREATHING, 600, 0, ParticleTypes.BUBBLE_POP);
+            case EMBER_BOLT -> bolt(player, ParticleTypes.SMALL_FLAME, 12, 3, 2, 0);
+            case FIRE_RING -> pulse(player, ParticleTypes.FLAME, 4, 5, 5, 0);
+            case SUN_LANCE -> bolt(player, ParticleTypes.SOUL_FIRE_FLAME, 32, 13, 6, 0);
+            case WARMTH -> effect(player, MobEffects.FIRE_RESISTANCE, 500, 0, ParticleTypes.FLAME);
+            case STONE_SPIRE -> spire(player);
+            case TECTONIC_PULSE -> pulse(player, ParticleTypes.CRIT, 5, 9, 0, 0.65);
+            case WIND_BLADE -> bolt(player, ParticleTypes.SWEEP_ATTACK, 25, 7, 0, 0);
+            case TAILWIND -> effect(player, MobEffects.MOVEMENT_SPEED, 240, 1, ParticleTypes.CLOUD);
+            case FEATHERFALL -> effect(player, MobEffects.SLOW_FALLING, 360, 0, ParticleTypes.CLOUD);
+            case CYCLONE -> pulse(player, ParticleTypes.CLOUD, 5, 4, 0, 2.2);
+            case ARCANE_DART -> bolt(player, ParticleTypes.WITCH, 22, 6, 0, 0);
+            case MANA_WARD -> effect(player, MobEffects.DAMAGE_RESISTANCE, 220, 0, ParticleTypes.END_ROD);
+            case BLINK -> blink(player);
+            case MEND -> {
+                player.heal(5);
+                aura(player, ParticleTypes.HEART);
+            }
+            case RENEWAL -> effect(player, MobEffects.REGENERATION, 160, 1, ParticleTypes.HAPPY_VILLAGER);
+            case PURIFY -> {
+                player.getActiveEffects().stream().map(MobEffectInstance::getEffect)
+                        .filter(effect -> effect.getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL)
+                        .toList().forEach(player::removeEffect);
+                aura(player, ParticleTypes.HAPPY_VILLAGER);
+            }
+            case BLESSING -> effect(player, MobEffects.ABSORPTION, 600, 1, ParticleTypes.HEART);
+            case GROUP_HEAL -> {
+                for (ServerPlayer ally : player.serverLevel().players()) {
+                    if (ally.distanceToSqr(player) <= 36 && player.hasLineOfSight(ally) && !ally.isSpectator()) {
+                        ally.heal(7);
+                        aura(ally, ParticleTypes.HEART);
+                    }
+                }
+            }
         }
-    }
-
-    static ParticleOptions particles(Spell spell) {
-        return switch (spell) {
-            case WATER_BALL, WATER_SPEAR -> ParticleTypes.SPLASH;
-            case FIRE_BALL -> ParticleTypes.FLAME;
-            case STONE_BULLET, STONE_WALL, STONE_DOME -> ParticleTypes.CRIT;
-            case WIND_GUST -> ParticleTypes.CLOUD;
-            case MANA_BURST, MANA_STREAM -> ParticleTypes.END_ROD;
-        };
     }
 
     private static void bolt(ServerPlayer player, ParticleOptions particles, double range, float damage,
                              int fireSeconds, double knockback) {
+        bolt(player, particles, range, damage, fireSeconds, knockback, null);
+    }
+
+    private static void bolt(ServerPlayer player, ParticleOptions particles, double range, float damage,
+                             int fireSeconds, double knockback, MobEffect debuff) {
         ServerLevel level = player.serverLevel();
         Vec3 start = player.getEyePosition();
         Vec3 direction = player.getLookAngle();
@@ -59,6 +93,9 @@ final class SpellEffects {
             if (target.hurt(level.damageSources().indirectMagic(player, player), CharacterProfiles.damage(player, damage))) {
                 if (fireSeconds > 0) {
                     target.setSecondsOnFire(fireSeconds);
+                }
+                if (debuff != null && target instanceof LivingEntity living) {
+                    living.addEffect(new MobEffectInstance(debuff, 120, 1), player);
                 }
                 if (knockback > 0) {
                     target.push(direction.x * knockback, 0.35, direction.z * knockback);
@@ -75,18 +112,66 @@ final class SpellEffects {
         level.sendParticles(particles, end.x, end.y, end.z, 8, 0.12, 0.12, 0.12, 0.025);
     }
 
-    private static void burst(ServerPlayer player) {
+    private static void aura(ServerPlayer player, ParticleOptions particles) {
+        player.serverLevel().sendParticles(particles, player.getX(), player.getY(0.65), player.getZ(),
+                18, 0.42, 0.48, 0.42, 0.025);
+    }
+
+    private static void effect(ServerPlayer player, MobEffect effect, int ticks, int amplifier, ParticleOptions particles) {
+        player.addEffect(new MobEffectInstance(effect, ticks, amplifier));
+        aura(player, particles);
+    }
+
+    private static void blink(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(4),
-                target -> target != player && target.distanceToSqr(player) <= 16 && player.hasLineOfSight(target))) {
-            if (target.hurt(level.damageSources().indirectMagic(player, player), CharacterProfiles.damage(player, 5))) {
-                Vec3 away = target.position().subtract(player.position()).normalize();
-                target.push(away.x * 1.4, 0.45, away.z * 1.4);
-                target.hurtMarked = true;
+        Vec3 start = player.position();
+        Vec3 direction = player.getLookAngle();
+        Vec3 eyes = player.getEyePosition();
+        Vec3 edge = level.clip(new ClipContext(eyes, eyes.add(direction.scale(8)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
+        for (double distance = eyes.distanceTo(edge) - 0.55; distance > 0.75; distance -= 0.5) {
+            Vec3 spot = start.add(direction.scale(distance));
+            BlockPos pos = BlockPos.containing(spot);
+            if (level.hasChunkAt(pos) && !level.isOutsideBuildHeight(pos) && level.getWorldBorder().isWithinBounds(pos)
+                    && level.noCollision(player, player.getBoundingBox().move(spot.subtract(start)))
+                    && level.getFluidState(pos).isEmpty()) {
+                aura(player, ParticleTypes.PORTAL);
+                player.teleportTo(spot.x, spot.y, spot.z);
+                aura(player, ParticleTypes.PORTAL);
+                break;
             }
         }
-        level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY(0.5), player.getZ(),
-                75, 1.4, 0.35, 1.4, 0.12);
+    }
+
+    private static void spire(ServerPlayer player) {
+        BlockPos base = player.blockPosition().relative(player.getDirection(), 3);
+        for (int height = 0; height < 4; height++) {
+            placeStone(player, base.above(height));
+        }
+    }
+
+    private static void burst(ServerPlayer player) {
+        pulse(player, ParticleTypes.END_ROD, 4, 5, 0, 1.4);
+    }
+
+    private static void pulse(ServerPlayer player, ParticleOptions particles, double range,
+                              float damage, int fire, double knockback) {
+        ServerLevel level = player.serverLevel();
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range),
+                target -> target != player && target.distanceToSqr(player) <= range * range && player.hasLineOfSight(target))) {
+            if (target.hurt(level.damageSources().indirectMagic(player, player), CharacterProfiles.damage(player, damage))) {
+                if (fire > 0) {
+                    target.setSecondsOnFire(fire);
+                }
+                if (knockback > 0) {
+                    Vec3 away = target.position().subtract(player.position()).normalize();
+                    target.push(away.x * knockback, 0.25 + knockback * 0.1, away.z * knockback);
+                    target.hurtMarked = true;
+                }
+            }
+        }
+        level.sendParticles(particles, player.getX(), player.getY(0.5), player.getZ(),
+                60, range * 0.3, 0.35, range * 0.3, 0.1);
     }
 
     private static void wall(ServerPlayer player) {

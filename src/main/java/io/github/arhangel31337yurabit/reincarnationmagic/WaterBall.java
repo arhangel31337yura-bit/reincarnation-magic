@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -41,7 +40,7 @@ public final class WaterBall extends ThrowableItemProjectile {
 
     @Override
     protected Item getDefaultItem() {
-        return Items.HEART_OF_THE_SEA;
+        return ReincarnationMagic.WATER_BALL_VISUAL.get();
     }
 
     @Override

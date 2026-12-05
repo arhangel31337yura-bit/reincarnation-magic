@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "reincarnation_magic:superd_camp",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 68,
+    "separation": 34,
+    "salt": 75434455
+  }
+}

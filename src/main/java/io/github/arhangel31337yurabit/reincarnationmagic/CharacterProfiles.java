@@ -37,6 +37,19 @@ public final class CharacterProfiles {
         }
     }
 
+    static boolean wear(ServerPlayer player, int pattern) {
+        CharacterProfile profile = get(player);
+        if (profile == null) {
+            CharacterMenu.open(player);
+            return false;
+        }
+        CharacterProfile coated = new CharacterProfile(profile.chosenRace(), profile.origin(), profile.factor(),
+                profile.story(), profile.hitogami(), pattern);
+        player.getPersistentData().putInt(PROFILE, coated.packed());
+        CharacterPackets.updateTracking(player, coated);
+        return true;
+    }
+
     static int manaLimit(ServerPlayer player) {
         CharacterProfile profile = profileOrDefault(player);
         int originBonus = switch (profile.origin()) {

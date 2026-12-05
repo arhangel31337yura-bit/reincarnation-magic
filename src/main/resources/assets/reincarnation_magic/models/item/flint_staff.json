@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "reincarnation_magic:item/flint_staff"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "reincarnation_magic:arcane_tower",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 52,
+    "separation": 26,
+    "salt": 75436742
+  }
+}

@@ -32,19 +32,29 @@ final class CharacterTravel {
     static void start(ServerPlayer player, CharacterProfile profile) {
         ServerLevel level = player.serverLevel();
         if (level.dimension() == Level.OVERWORLD && usesContinents(level)) {
-            var tag = TagKey.create(Registries.BIOME, id("regions/" + profile.race().region));
-            var nearest = level.findClosestBiome3d(biome -> biome.is(tag), player.blockPosition(), 6400, 64, 64);
-            if (nearest != null) {
-                BlockPos safe = safeSurface(level, nearest.getFirst());
-                if (safe != null) {
-                    player.teleportTo(level, safe.getX() + 0.5, safe.getY(), safe.getZ() + 0.5,
-                            player.getYRot(), player.getXRot());
-                }
+            BlockPos destination = switch (profile.origin()) {
+                case RUDEUS -> findSettlement(level, player.blockPosition(), "buena");
+                case LAPLACE -> findSettlement(level, player.blockPosition(), "superd_camp");
+                case NONE -> null;
+            };
+            if (destination == null) {
+                var tag = TagKey.create(Registries.BIOME, id("regions/" + profile.race().region));
+                var nearest = level.findClosestBiome3d(biome -> biome.is(tag), player.blockPosition(), 6400, 64, 64);
+                destination = nearest == null ? null : safeSurface(level, nearest.getFirst());
+            }
+            if (destination != null) {
+                player.teleportTo(level, destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5,
+                        player.getYRot(), player.getXRot());
             }
         }
         if (profile.hitogami()) {
             enter(player);
         }
+    }
+
+    private static BlockPos findSettlement(ServerLevel level, BlockPos from, String name) {
+        BlockPos structure = level.findNearestMapStructure(TagKey.create(Registries.STRUCTURE, id(name)), from, 64, false);
+        return structure == null ? null : safeSurface(level, structure.offset(11, 0, 11));
     }
 
     private static boolean usesContinents(ServerLevel level) {

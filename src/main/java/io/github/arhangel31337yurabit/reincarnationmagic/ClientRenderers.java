@@ -21,6 +21,7 @@ public final class ClientRenderers {
         event.enqueueWork(() -> {
             MenuScreens.register(ReincarnationMagic.MAGIC_MENU.get(), MagicScreen::new);
             MenuScreens.register(ReincarnationMagic.CHARACTER_MENU.get(), CharacterScreen::new);
+            MenuScreens.register(ReincarnationMagic.ATLAS_MENU.get(), AtlasScreen::new);
         });
     }
 
@@ -38,6 +39,21 @@ public final class ClientRenderers {
                         return false;
                     }
                 });
+    }
+
+    @SubscribeEvent
+    public static void registerRacialModels(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(RacialFeatures.LAYER, RacialFeatures::model);
+    }
+
+    @SubscribeEvent
+    public static void addRacialModels(EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            var renderer = event.getSkin(skin);
+            if (renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer playerRenderer) {
+                playerRenderer.addLayer(new RacialFeatures(playerRenderer, event.getEntityModels().bakeLayer(RacialFeatures.LAYER)));
+            }
+        }
     }
 
     @SubscribeEvent

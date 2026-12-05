@@ -17,7 +17,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -25,13 +24,29 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ReincarnationMagic.ID)
 public final class WaterFocus extends Item {
+    private final School affinity;
+    private final int discount;
     private static final int SPOKEN_TICKS = 30;
     private static final int SILENT_TICKS = 4;
     private static final int RECOVERY_TICKS = 10;
     private static final Map<UUID, Cast> CASTS = new HashMap<>();
 
     WaterFocus() {
+        this(null, 0);
+    }
+
+    WaterFocus(School affinity, int discount) {
         super(new Item.Properties().stacksTo(1));
+        this.affinity = affinity;
+        this.discount = discount;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Level level, java.util.List<Component> tooltip,
+                                net.minecraft.world.item.TooltipFlag flag) {
+        if (affinity != null) {
+            tooltip.add(Component.translatable("magic.reincarnation_magic.staff_affinity", affinity.title(), discount));
+        }
     }
 
     @Override
@@ -57,7 +72,8 @@ public final class WaterFocus extends Item {
     }
 
     private static void begin(ServerPlayer player, InteractionHand hand, ItemStack stack) {
-        if (player.isSpectator() || player.getCooldowns().isOnCooldown(stack.getItem())) {
+        if (player.isSpectator() || player.getCooldowns().isOnCooldown(ReincarnationMagic.WATER_FOCUS.get())
+                || player.getCooldowns().isOnCooldown(stack.getItem())) {
             return;
         }
 
@@ -68,14 +84,19 @@ public final class WaterFocus extends Item {
                     spell.title()), true);
             return;
         }
-        if (!player.isCreative() && SpellKnowledge.mana(player) < CharacterProfiles.cost(player, spell)) {
+        WaterFocus focus = (WaterFocus) stack.getItem();
+        int cost = Math.max(1, CharacterProfiles.cost(player, spell) - (spell.school == focus.affinity ? focus.discount : 0));
+        if (!player.isCreative() && SpellKnowledge.mana(player) < cost) {
             player.displayClientMessage(Component.translatable("magic.reincarnation_magic.low_mana"), true);
             return;
         }
         int duration = silent ? SILENT_TICKS : SPOKEN_TICKS;
         ServerLevel level = player.serverLevel();
-        CASTS.put(player.getUUID(), new Cast(level, hand, stack, level.getGameTime() + duration, silent, spell));
-        player.getCooldowns().addCooldown(stack.getItem(), duration + RECOVERY_TICKS);
+        CASTS.put(player.getUUID(), new Cast(level, hand, stack, level.getGameTime() + duration, silent, spell, cost));
+        player.getCooldowns().addCooldown(ReincarnationMagic.WATER_FOCUS.get(), duration + RECOVERY_TICKS);
+        if (stack.getItem() != ReincarnationMagic.WATER_FOCUS.get()) {
+            player.getCooldowns().addCooldown(stack.getItem(), duration + RECOVERY_TICKS);
+        }
 
         if (!silent) {
             level.playSound(null, player, SoundEvents.EVOKER_PREPARE_ATTACK, SoundSource.PLAYERS, 0.8F, 1.3F);
@@ -113,16 +134,15 @@ public final class WaterFocus extends Item {
         long remaining = cast.releaseTick() - level.getGameTime();
         if (remaining <= 0) {
             CASTS.remove(player.getUUID());
-            if (SpellKnowledge.spendMana(player, cast.spell())) {
+            if (SpellKnowledge.spendMana(player, cast.cost())) {
                 SpellEffects.release(player, cast.spell());
                 if (!cast.silent() && SpellKnowledge.recordPractice(player, cast.spell())) {
                     player.displayClientMessage(Component.translatable("magic.reincarnation_magic.silent_learned",
                             cast.spell().title()), true);
                 }
             }
-        } else if (!cast.silent() && remaining % 2 == 0) {
-            Vec3 charge = player.getEyePosition().add(player.getLookAngle().scale(0.55)).add(0, -0.3, 0);
-            level.sendParticles(SpellEffects.particles(cast.spell()), charge.x, charge.y, charge.z, 7, 0.15, 0.15, 0.15, 0.04);
+        } else if (!cast.silent() && remaining % 4 == 0) {
+            MagicCircle.show(level, player, cast.spell().school, remaining);
         }
     }
 
@@ -131,5 +151,5 @@ public final class WaterFocus extends Item {
         CASTS.remove(event.getEntity().getUUID());
     }
 
-    private record Cast(ServerLevel level, InteractionHand hand, ItemStack stack, long releaseTick, boolean silent, Spell spell) {}
+    private record Cast(ServerLevel level, InteractionHand hand, ItemStack stack, long releaseTick, boolean silent, Spell spell, int cost) {}
 }

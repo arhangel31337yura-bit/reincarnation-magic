@@ -90,7 +90,7 @@ final class CharacterScreen extends AbstractContainerScreen<CharacterMenu> {
             updateDraft();
         });
         outfitButton = button(10, 156, 105, ignored -> {
-            outfit = (outfit + 1) % CharacterProfile.OUTFITS;
+            outfit = outfit < 2 ? outfit + 1 : 0;
             updateDraft();
         });
         button(223, 180, 75, button -> {

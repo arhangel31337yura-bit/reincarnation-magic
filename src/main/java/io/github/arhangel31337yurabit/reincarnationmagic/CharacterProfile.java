@@ -5,7 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 
 record CharacterProfile(Race chosenRace, Origin origin, Factor factor, boolean story, boolean hitogami, int outfit) {
     static final CharacterProfile DEFAULT = new CharacterProfile(Race.HUMAN, Origin.NONE, Factor.NONE, false, false, 0);
-    static final int OUTFITS = 3;
+    static final int OUTFITS = 15;
 
     CharacterProfile {
         if (origin != Origin.RUDEUS) {
@@ -32,7 +32,7 @@ record CharacterProfile(Race chosenRace, Origin origin, Factor factor, boolean s
     Component start() {
         String id = switch (origin) {
             case RUDEUS -> "buena";
-            case LAPLACE -> "superd";
+            case LAPLACE -> "laplace";
             case NONE -> race().id;
         };
         return label("start", id);
@@ -47,8 +47,8 @@ record CharacterProfile(Race chosenRace, Origin origin, Factor factor, boolean s
         int race = value & 7;
         int origin = value >> 3 & 3;
         int factor = value >> 5 & 7;
-        int outfit = value >> 10 & 3;
-        if ((value & ~4095) != 0 || race >= Race.values().length || origin >= Origin.values().length
+        int outfit = value >> 10 & 15;
+        if ((value & ~16383) != 0 || race >= Race.values().length || origin >= Origin.values().length
                 || factor >= Factor.values().length || outfit >= OUTFITS) {
             return null;
         }
