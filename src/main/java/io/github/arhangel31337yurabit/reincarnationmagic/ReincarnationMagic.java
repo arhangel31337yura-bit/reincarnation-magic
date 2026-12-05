@@ -44,6 +44,8 @@ public final class ReincarnationMagic {
     static final RegistryObject<Item> BUENA_LETTER = ITEMS.register("buena_letter", RoadLetter::new);
     static final RegistryObject<Block> CONJURED_STONE = BLOCKS.register("conjured_stone",
             () -> new ConjuredStone(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE).noLootTable()));
+    static final RegistryObject<MenuType<CharacterMenu>> CHARACTER_MENU = MENUS.register("character",
+            () -> new MenuType<>(CharacterMenu::new, FeatureFlags.DEFAULT_FLAGS));
     static final RegistryObject<MenuType<MagicMenu>> MAGIC_MENU = MENUS.register("magic",
             () -> new MenuType<>(MagicMenu::new, FeatureFlags.DEFAULT_FLAGS));
     static final RegistryObject<EntityType<WaterBall>> WATER_BALL = ENTITIES.register("water_ball",
@@ -68,6 +70,7 @@ public final class ReincarnationMagic {
         TABS.register("story_items", () -> tab("story_items", BUENA_LETTER)
                 .displayItems((parameters, output) -> output.accept(BUENA_LETTER.get())).build());
 
+        CharacterPackets.register();
         var bus = context.getModEventBus();
         ITEMS.register(bus);
         BLOCKS.register(bus);

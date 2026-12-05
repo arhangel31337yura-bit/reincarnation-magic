@@ -9,7 +9,6 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = ReincarnationMagic.ID)
 public final class SpellKnowledge {
     static final int MAX_MANA = 100;
-    private static final int PRACTICE_REQUIRED = 5;
     private static final String KEY = ReincarnationMagic.ID + ":spells";
 
     private SpellKnowledge() {}
@@ -50,29 +49,39 @@ public final class SpellKnowledge {
 
     static int mana(ServerPlayer player) {
         CompoundTag data = data(player);
-        return data.contains("mana") ? data.getInt("mana") : MAX_MANA;
+        int max = CharacterProfiles.manaLimit(player);
+        return data.contains("mana") ? Math.min(data.getInt("mana"), max) : max;
     }
 
     static void regenerate(ServerPlayer player) {
         int mana = mana(player);
-        if (mana < MAX_MANA) {
-            data(player).putInt("mana", Math.min(MAX_MANA, mana + 2));
+        int max = CharacterProfiles.manaLimit(player);
+        if (mana < max) {
+            data(player).putInt("mana", Math.min(max, mana + 2));
         }
     }
 
     static boolean spendMana(ServerPlayer player, Spell spell) {
+        return spendMana(player, CharacterProfiles.cost(player, spell));
+    }
+
+    static boolean spendMana(ServerPlayer player, int cost) {
         int mana = mana(player);
-        if (!player.isCreative() && mana < spell.cost) {
+        if (!player.isCreative() && mana < cost) {
             return false;
         }
         if (!player.isCreative()) {
-            data(player).putInt("mana", mana - spell.cost);
+            data(player).putInt("mana", mana - cost);
         }
         return true;
     }
 
     static int silentMask(ServerPlayer player) {
         return data(player).getInt("silent") | Spell.WATER_BALL.mask();
+    }
+
+    static boolean knowsSilent(ServerPlayer player, Spell spell) {
+        return (silentMask(player) & spell.mask()) != 0;
     }
 
     static boolean recordPractice(ServerPlayer player, Spell spell) {
@@ -83,7 +92,7 @@ public final class SpellKnowledge {
         CompoundTag data = data(player);
         String key = "practice_" + spell.id();
         int attempts = data.getInt(key) + 1;
-        if (attempts < PRACTICE_REQUIRED) {
+        if (attempts < CharacterProfiles.practices(player)) {
             data.putInt(key, attempts);
             return false;
         }

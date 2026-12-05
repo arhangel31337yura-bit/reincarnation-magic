@@ -14,7 +14,10 @@ public final class ClientRenderers {
 
     @SubscribeEvent
     public static void registerMenu(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> MenuScreens.register(ReincarnationMagic.MAGIC_MENU.get(), MagicScreen::new));
+        event.enqueueWork(() -> {
+            MenuScreens.register(ReincarnationMagic.MAGIC_MENU.get(), MagicScreen::new);
+            MenuScreens.register(ReincarnationMagic.CHARACTER_MENU.get(), CharacterScreen::new);
+        });
     }
 
     @SubscribeEvent

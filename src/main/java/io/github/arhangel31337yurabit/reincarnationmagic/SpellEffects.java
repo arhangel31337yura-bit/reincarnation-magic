@@ -56,7 +56,7 @@ final class SpellEffects {
         if (hit != null) {
             end = hit.getLocation();
             Entity target = hit.getEntity();
-            if (target.hurt(level.damageSources().indirectMagic(player, player), damage)) {
+            if (target.hurt(level.damageSources().indirectMagic(player, player), CharacterProfiles.damage(player, damage))) {
                 if (fireSeconds > 0) {
                     target.setSecondsOnFire(fireSeconds);
                 }
@@ -79,7 +79,7 @@ final class SpellEffects {
         ServerLevel level = player.serverLevel();
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(4),
                 target -> target != player && target.distanceToSqr(player) <= 16 && player.hasLineOfSight(target))) {
-            if (target.hurt(level.damageSources().indirectMagic(player, player), 5)) {
+            if (target.hurt(level.damageSources().indirectMagic(player, player), CharacterProfiles.damage(player, 5))) {
                 Vec3 away = target.position().subtract(player.position()).normalize();
                 target.push(away.x * 1.4, 0.45, away.z * 1.4);
                 target.hurtMarked = true;

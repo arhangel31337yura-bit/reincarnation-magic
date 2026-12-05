@@ -63,7 +63,7 @@ public final class WaterBall extends ThrowableItemProjectile {
         }
         if (getOwner() instanceof ServerPlayer player && player.serverLevel() == level && player.isAlive()) {
             if (hit instanceof EntityHitResult entityHit) {
-                entityHit.getEntity().hurt(damageSources().thrown(this, player), DAMAGE);
+                entityHit.getEntity().hurt(damageSources().thrown(this, player), CharacterProfiles.damage(player, DAMAGE));
                 placeWater(level, player, BlockPos.containing(hit.getLocation()), Direction.UP);
             } else if (hit instanceof BlockHitResult blockHit) {
                 BlockPos pos = blockHit.getBlockPos();

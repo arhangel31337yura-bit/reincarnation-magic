@@ -63,12 +63,12 @@ public final class WaterFocus extends Item {
 
         Spell spell = SpellKnowledge.selected(player);
         boolean silent = player.isShiftKeyDown();
-        if (silent && (SpellKnowledge.silentMask(player) & spell.mask()) == 0) {
+        if (silent && !SpellKnowledge.knowsSilent(player, spell)) {
             player.displayClientMessage(Component.translatable("magic.reincarnation_magic.practice_needed",
                     spell.title()), true);
             return;
         }
-        if (!player.isCreative() && SpellKnowledge.mana(player) < spell.cost) {
+        if (!player.isCreative() && SpellKnowledge.mana(player) < CharacterProfiles.cost(player, spell)) {
             player.displayClientMessage(Component.translatable("magic.reincarnation_magic.low_mana"), true);
             return;
         }
@@ -97,6 +97,7 @@ public final class WaterFocus extends Item {
 
         if (player.isAlive() && !player.isSpectator() && player.tickCount % 10 == 0) {
             SpellKnowledge.regenerate(player);
+            CharacterProfiles.regenerateHealth(player);
         }
         Cast cast = CASTS.get(player.getUUID());
         if (cast == null) {

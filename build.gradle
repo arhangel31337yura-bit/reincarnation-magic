@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'io.github.arhangel31337yurabit.reincarnationmagic'
-version = '0.3.0'
+version = '0.4.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 minecraft {
@@ -16,7 +16,7 @@ minecraft {
                 reincarnation_magic { source sourceSets.main }
             }
         }
-        client {}
+        client { args '-mixin.config=reincarnation_magic.mixins.json' }
         server { args '--nogui' }
     }
 }
@@ -37,5 +37,6 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('jar') {
+    manifest.attributes('MixinConfigs': 'reincarnation_magic.mixins.json')
     finalizedBy 'reobfJar'
 }
