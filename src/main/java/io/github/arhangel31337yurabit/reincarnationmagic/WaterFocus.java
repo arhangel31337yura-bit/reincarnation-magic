@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,10 +61,20 @@ public final class WaterFocus extends Item {
             return;
         }
 
+        Spell spell = SpellKnowledge.selected(player);
         boolean silent = player.isShiftKeyDown();
+        if (silent && (SpellKnowledge.silentMask(player) & spell.mask()) == 0) {
+            player.displayClientMessage(Component.translatable("magic.reincarnation_magic.practice_needed",
+                    spell.title()), true);
+            return;
+        }
+        if (!player.isCreative() && SpellKnowledge.mana(player) < spell.cost) {
+            player.displayClientMessage(Component.translatable("magic.reincarnation_magic.low_mana"), true);
+            return;
+        }
         int duration = silent ? SILENT_TICKS : SPOKEN_TICKS;
         ServerLevel level = player.serverLevel();
-        CASTS.put(player.getUUID(), new Cast(level, hand, stack, level.getGameTime() + duration, silent));
+        CASTS.put(player.getUUID(), new Cast(level, hand, stack, level.getGameTime() + duration, silent, spell));
         player.getCooldowns().addCooldown(stack.getItem(), duration + RECOVERY_TICKS);
 
         if (!silent) {
@@ -73,7 +82,7 @@ public final class WaterFocus extends Item {
             for (ServerPlayer listener : level.players()) {
                 if (listener.distanceToSqr(player) <= 16 * 16) {
                     listener.displayClientMessage(
-                            Component.translatable("cast.reincarnation_magic.water_ball", player.getDisplayName()),
+                            Component.translatable("cast.reincarnation_magic.spell", player.getDisplayName(), spell.title()),
                             true);
                 }
             }
@@ -86,6 +95,9 @@ public final class WaterFocus extends Item {
             return;
         }
 
+        if (player.isAlive() && !player.isSpectator() && player.tickCount % 10 == 0) {
+            SpellKnowledge.regenerate(player);
+        }
         Cast cast = CASTS.get(player.getUUID());
         if (cast == null) {
             return;
@@ -100,10 +112,16 @@ public final class WaterFocus extends Item {
         long remaining = cast.releaseTick() - level.getGameTime();
         if (remaining <= 0) {
             CASTS.remove(player.getUUID());
-            WaterBall.launch(player);
+            if (SpellKnowledge.spendMana(player, cast.spell())) {
+                SpellEffects.release(player, cast.spell());
+                if (!cast.silent() && SpellKnowledge.recordPractice(player, cast.spell())) {
+                    player.displayClientMessage(Component.translatable("magic.reincarnation_magic.silent_learned",
+                            cast.spell().title()), true);
+                }
+            }
         } else if (!cast.silent() && remaining % 2 == 0) {
             Vec3 charge = player.getEyePosition().add(player.getLookAngle().scale(0.55)).add(0, -0.3, 0);
-            level.sendParticles(ParticleTypes.SPLASH, charge.x, charge.y, charge.z, 7, 0.15, 0.15, 0.15, 0.04);
+            level.sendParticles(SpellEffects.particles(cast.spell()), charge.x, charge.y, charge.z, 7, 0.15, 0.15, 0.15, 0.04);
         }
     }
 
@@ -112,5 +130,5 @@ public final class WaterFocus extends Item {
         CASTS.remove(event.getEntity().getUUID());
     }
 
-    private record Cast(ServerLevel level, InteractionHand hand, ItemStack stack, long releaseTick, boolean silent) {}
+    private record Cast(ServerLevel level, InteractionHand hand, ItemStack stack, long releaseTick, boolean silent, Spell spell) {}
 }

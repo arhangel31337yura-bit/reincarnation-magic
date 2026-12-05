@@ -6,7 +6,7 @@ license="All Rights Reserved"
 modId="reincarnation_magic"
 version="${version}"
 displayName="Reincarnation Magic"
-description="A spoken and silent Water Ball casting prototype."
+description="Learn and cast spoken and silent spells with the Magic Journal."
 
 [[dependencies.reincarnation_magic]]
 modId="forge"

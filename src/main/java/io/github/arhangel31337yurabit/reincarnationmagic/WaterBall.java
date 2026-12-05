@@ -105,7 +105,7 @@ public final class WaterBall extends ThrowableItemProjectile {
         }
     }
 
-    private static boolean canModify(ServerLevel level, ServerPlayer player, BlockPos pos) {
+    static boolean canModify(ServerLevel level, ServerPlayer player, BlockPos pos) {
         return level.hasChunkAt(pos) && !level.isOutsideBuildHeight(pos)
                 && level.getWorldBorder().isWithinBounds(pos) && level.mayInteract(player, pos)
                 && player.getAbilities().mayBuild;
