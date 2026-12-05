@@ -1,0 +1,116 @@
+package io.github.arhangel31337yurabit.reincarnationmagic;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = ReincarnationMagic.ID)
+public final class WaterFocus extends Item {
+    private static final int SPOKEN_TICKS = 30;
+    private static final int SILENT_TICKS = 4;
+    private static final int RECOVERY_TICKS = 10;
+    private static final Map<UUID, Cast> CASTS = new HashMap<>();
+
+    WaterFocus() {
+        super(new Item.Properties().stacksTo(1));
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (player instanceof ServerPlayer serverPlayer) {
+            begin(serverPlayer, hand, stack);
+        }
+        // Avoid swinging the hand on the client during silent preparation.
+        return InteractionResultHolder.consume(stack);
+    }
+
+    @Override
+    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+        Player player = context.getPlayer();
+        if (player == null) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            begin(serverPlayer, context.getHand(), stack);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    private static void begin(ServerPlayer player, InteractionHand hand, ItemStack stack) {
+        if (player.isSpectator() || player.getCooldowns().isOnCooldown(stack.getItem())) {
+            return;
+        }
+
+        boolean silent = player.isShiftKeyDown();
+        int duration = silent ? SILENT_TICKS : SPOKEN_TICKS;
+        ServerLevel level = player.serverLevel();
+        CASTS.put(player.getUUID(), new Cast(level, hand, stack, level.getGameTime() + duration, silent));
+        player.getCooldowns().addCooldown(stack.getItem(), duration + RECOVERY_TICKS);
+
+        if (!silent) {
+            level.playSound(null, player, SoundEvents.EVOKER_PREPARE_ATTACK, SoundSource.PLAYERS, 0.8F, 1.3F);
+            for (ServerPlayer listener : level.players()) {
+                if (listener.distanceToSqr(player) <= 16 * 16) {
+                    listener.displayClientMessage(
+                            Component.translatable("cast.reincarnation_magic.water_ball", player.getDisplayName()),
+                            true);
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+
+        Cast cast = CASTS.get(player.getUUID());
+        if (cast == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        if (level != cast.level() || !player.isAlive() || player.isSpectator()
+                || player.getItemInHand(cast.hand()) != cast.stack()) {
+            CASTS.remove(player.getUUID());
+            return;
+        }
+
+        long remaining = cast.releaseTick() - level.getGameTime();
+        if (remaining <= 0) {
+            CASTS.remove(player.getUUID());
+            WaterBall.launch(player);
+        } else if (!cast.silent() && remaining % 2 == 0) {
+            Vec3 charge = player.getEyePosition().add(player.getLookAngle().scale(0.55)).add(0, -0.3, 0);
+            level.sendParticles(ParticleTypes.SPLASH, charge.x, charge.y, charge.z, 7, 0.15, 0.15, 0.15, 0.04);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        CASTS.remove(event.getEntity().getUUID());
+    }
+
+    private record Cast(ServerLevel level, InteractionHand hand, ItemStack stack, long releaseTick, boolean silent) {}
+}

@@ -1,0 +1,23 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="reincarnation_magic"
+version="${version}"
+displayName="Reincarnation Magic"
+description="A spoken and silent Water Ball casting prototype."
+
+[[dependencies.reincarnation_magic]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.0,48)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.reincarnation_magic]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
