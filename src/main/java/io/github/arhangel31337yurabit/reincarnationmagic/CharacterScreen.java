@@ -40,7 +40,7 @@ final class CharacterScreen extends AbstractContainerScreen<CharacterMenu> {
     CharacterScreen(CharacterMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 308;
-        imageHeight = 208;
+        imageHeight = 230;
     }
 
     @Override
@@ -93,6 +93,11 @@ final class CharacterScreen extends AbstractContainerScreen<CharacterMenu> {
             outfit = outfit < 2 ? outfit + 1 : 0;
             updateDraft();
         });
+        button(125, 180, 94, ignored -> {
+            if (minecraft != null && minecraft.gameMode != null) {
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, CharacterMenu.EVOLUTION);
+            }
+        }).setMessage(Component.translatable("evolution.reincarnation_magic.short_title"));
         button(223, 180, 75, button -> {
             submitted = true;
             button.active = false;
@@ -178,9 +183,9 @@ final class CharacterScreen extends AbstractContainerScreen<CharacterMenu> {
                 graphics.drawString(font, stage, imageWidth - 10 - font.width(stage), 9, 0x9FE5FF, false);
             }
             Component start = Component.translatable("character.reincarnation_magic.screen.start", draft().start());
-            graphics.drawString(font, font.plainSubstrByWidth(start.getString(), 208), 10, 182, 0xD5F0E7, false);
+            graphics.drawString(font, font.plainSubstrByWidth(start.getString(), 284), 10, 200, 0xD5F0E7, false);
             if (hitogami) {
-                graphics.drawString(font, CharacterProfile.label("screen", "white_first"), 10, 193, 0xA8C6D8, false);
+                graphics.drawString(font, CharacterProfile.label("screen", "white_first"), 10, 212, 0xA8C6D8, false);
             }
         }
     }

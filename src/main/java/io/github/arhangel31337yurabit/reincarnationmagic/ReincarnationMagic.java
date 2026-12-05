@@ -47,6 +47,8 @@ public final class ReincarnationMagic {
             () -> new ConjuredStone(BlockBehaviour.Properties.copy(Blocks.COBBLESTONE).noLootTable()));
     static final RegistryObject<MenuType<AtlasMenu>> ATLAS_MENU = MENUS.register("atlas",
             () -> net.minecraftforge.common.extensions.IForgeMenuType.create(AtlasMenu::new));
+    static final RegistryObject<MenuType<EvolutionMenu>> EVOLUTION_MENU = MENUS.register("evolution",
+            () -> new MenuType<>(EvolutionMenu::new, FeatureFlags.DEFAULT_FLAGS));
     static final RegistryObject<MenuType<CharacterMenu>> CHARACTER_MENU = MENUS.register("character",
             () -> new MenuType<>(CharacterMenu::new, FeatureFlags.DEFAULT_FLAGS));
     static final RegistryObject<MenuType<MagicMenu>> MAGIC_MENU = MENUS.register("magic",

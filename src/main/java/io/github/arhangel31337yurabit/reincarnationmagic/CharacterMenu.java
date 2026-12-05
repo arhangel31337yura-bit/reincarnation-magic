@@ -19,6 +19,17 @@ final class CharacterMenu extends AbstractContainerMenu {
         }
     }
 
+    static final int EVOLUTION = 100;
+
+    @Override
+    public boolean clickMenuButton(Player player, int index) {
+        if (index == EVOLUTION && player instanceof ServerPlayer serverPlayer && stillValid(player)) {
+            EvolutionMenu.open(serverPlayer);
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int slot) { return ItemStack.EMPTY; }
 

@@ -91,6 +91,9 @@ public final class WaterFocus extends Item {
             return;
         }
         int duration = silent ? SILENT_TICKS : SPOKEN_TICKS;
+        if (silent && EvolutionProgress.route(player) == EvolutionProgress.Route.LAPLACE && EvolutionProgress.stage(player) >= 5) {
+            duration = 2;
+        }
         ServerLevel level = player.serverLevel();
         CASTS.put(player.getUUID(), new Cast(level, hand, stack, level.getGameTime() + duration, silent, spell, cost));
         player.getCooldowns().addCooldown(ReincarnationMagic.WATER_FOCUS.get(), duration + RECOVERY_TICKS);
@@ -136,6 +139,7 @@ public final class WaterFocus extends Item {
             CASTS.remove(player.getUUID());
             if (SpellKnowledge.spendMana(player, cast.cost())) {
                 SpellEffects.release(player, cast.spell());
+                EvolutionProgress.recordCast(player, cast.spell(), cast.silent());
                 if (!cast.silent() && SpellKnowledge.recordPractice(player, cast.spell())) {
                     player.displayClientMessage(Component.translatable("magic.reincarnation_magic.silent_learned",
                             cast.spell().title()), true);

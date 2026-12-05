@@ -29,8 +29,7 @@ final class MagicMenu extends AbstractContainerMenu {
         if (owner instanceof ServerPlayer player) {
             mana.set(SpellKnowledge.mana(player));
             maxMana.set(CharacterProfiles.manaLimit(player));
-            CharacterProfile profile = CharacterProfiles.get(player);
-            controls.set(profile == null ? 0 : profile.factor().ordinal());
+            controls.set(CharacterProfiles.magicTraits(player));
             int silentMask = SpellKnowledge.silentMask(player);
             int knownMask = SpellKnowledge.known(player);
             silent.set(silentMask & 0xFFFF);
@@ -47,17 +46,11 @@ final class MagicMenu extends AbstractContainerMenu {
 
     int maxMana() { return maxMana.get(); }
 
-    private CharacterProfile.Factor factor() { return CharacterProfile.Factor.values()[controls.get()]; }
-
     int cost(Spell spell) {
-        return switch (factor()) {
-            case CONTROL -> knowsSilent(spell) ? Math.max(1, spell.cost * 4 / 5) : spell.cost;
-            case POWER -> spell.cost + 4;
-            default -> spell.cost;
-        };
+        return CharacterProfiles.calculateCost(spell, knowsSilent(spell), controls.get());
     }
 
-    int practiceCount() { return factor() == CharacterProfile.Factor.CONTROL ? 3 : 5; }
+    int practiceCount() { return (controls.get() & 1) != 0 ? 3 : 5; }
 
     boolean knowsSilent(Spell spell) { return (((silent.get() & 0xFFFF) | silentHigh.get() << 16) & spell.mask()) != 0; }
 

@@ -57,23 +57,37 @@ public final class CharacterProfiles {
             case RUDEUS -> 15;
             case NONE -> 0;
         };
-        return SpellKnowledge.MAX_MANA + originBonus + (profile.factor() == CharacterProfile.Factor.RESERVE ? 40 : 0);
+        int evolutionBonus = EvolutionProgress.stage(player) < 2 ? 0
+                : profile.origin() == CharacterProfile.Origin.LAPLACE ? 15 : 5;
+        return SpellKnowledge.MAX_MANA + originBonus + evolutionBonus + (profile.factor() == CharacterProfile.Factor.RESERVE ? 40 : 0);
     }
 
     static int cost(ServerPlayer player, Spell spell) {
-        return switch (profileOrDefault(player).factor()) {
-            case CONTROL -> SpellKnowledge.knowsSilent(player, spell) ? Math.max(1, spell.cost * 4 / 5) : spell.cost;
-            case POWER -> spell.cost + 4;
-            default -> spell.cost;
-        };
+        return calculateCost(spell, SpellKnowledge.knowsSilent(player, spell), magicTraits(player));
+    }
+
+    static int calculateCost(Spell spell, boolean mastered, int traits) {
+        int base = mastered && (traits & 1) != 0 ? Math.max(1, spell.cost * 4 / 5) : spell.cost;
+        return base + ((traits & 2) != 0 ? 4 : 0);
+    }
+
+    static int magicTraits(ServerPlayer player) {
+        var factor = profileOrDefault(player).factor();
+        int traits = factor == CharacterProfile.Factor.CONTROL ? 1 : factor == CharacterProfile.Factor.POWER ? 2 : 0;
+        if (EvolutionProgress.route(player) == EvolutionProgress.Route.LAPLACE) {
+            int stage = EvolutionProgress.stage(player);
+            if (stage >= 3) traits |= 1;
+            if (stage >= 4) traits |= 2;
+        }
+        return traits;
     }
 
     static float damage(ServerPlayer player, float base) {
-        return profileOrDefault(player).factor() == CharacterProfile.Factor.POWER ? base * 1.35F : base;
+        return (magicTraits(player) & 2) != 0 ? base * 1.35F : base;
     }
 
     static int practices(ServerPlayer player) {
-        return profileOrDefault(player).factor() == CharacterProfile.Factor.CONTROL ? 3 : 5;
+        return (magicTraits(player) & 1) != 0 ? 3 : 5;
     }
 
     static boolean hasHitogami(ServerPlayer player) {
@@ -105,6 +119,10 @@ public final class CharacterProfiles {
                     CharacterMenu.open(context.getSource().getPlayerOrException());
                     return 1;
                 })
+                .then(Commands.literal("evolution").executes(context -> {
+                    EvolutionMenu.open(context.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("white").executes(context ->
                         CharacterTravel.enter(context.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(Commands.literal("invite")

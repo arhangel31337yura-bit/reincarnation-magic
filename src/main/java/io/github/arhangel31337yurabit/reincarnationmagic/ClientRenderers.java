@@ -21,6 +21,7 @@ public final class ClientRenderers {
         event.enqueueWork(() -> {
             MenuScreens.register(ReincarnationMagic.MAGIC_MENU.get(), MagicScreen::new);
             MenuScreens.register(ReincarnationMagic.CHARACTER_MENU.get(), CharacterScreen::new);
+            MenuScreens.register(ReincarnationMagic.EVOLUTION_MENU.get(), EvolutionScreen::new);
             MenuScreens.register(ReincarnationMagic.ATLAS_MENU.get(), AtlasScreen::new);
         });
     }
