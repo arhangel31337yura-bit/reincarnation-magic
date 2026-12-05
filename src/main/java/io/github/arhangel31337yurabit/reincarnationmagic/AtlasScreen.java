@@ -41,12 +41,21 @@ final class AtlasScreen extends AbstractContainerScreen<AtlasMenu> {
         graphics.fillGradient(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xFF293C42, 0xFF131F29);
         graphics.fill(x0 - 2, y0 - 2, x0 + 149, y0 + 149, 0xFFD8B67E);
         AtlasMenu.Region[] regions = AtlasMenu.Region.values();
-        for (int z = 0; z < AtlasMenu.GRID; z++) {
-            for (int x = 0; x < AtlasMenu.GRID; x++) {
-                int color = regions[menu.map[z * AtlasMenu.GRID + x]].color;
-                graphics.fill(x0 + x * 3, y0 + z * 3, x0 + x * 3 + 3, y0 + z * 3 + 3, color);
+        graphics.drawManaged(() -> {
+            for (int z = 0; z < AtlasMenu.GRID; z++) {
+                int row = z * AtlasMenu.GRID;
+                int x = 0;
+                while (x < AtlasMenu.GRID) {
+                    int type = menu.map[row + x];
+                    int end = x + 1;
+                    while (end < AtlasMenu.GRID && menu.map[row + end] == type) {
+                        end++;
+                    }
+                    graphics.fill(x0 + x * 3, y0 + z * 3, x0 + end * 3, y0 + z * 3 + 3, regions[type].color);
+                    x = end;
+                }
             }
-        }
+        });
         int center = AtlasMenu.GRID / 2 * 3 + 1;
         graphics.fill(x0 + center - 3, y0 + center - 3, x0 + center + 4, y0 + center + 4, 0xFF46202B);
         graphics.fill(x0 + center - 1, y0 + center - 1, x0 + center + 2, y0 + center + 2, 0xFFFFDDCE);
