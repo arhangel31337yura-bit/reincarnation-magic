@@ -38,5 +38,6 @@
   "magic.reincarnation_magic.practice_needed": "Потренируй молвный каст, чтобы открыть безмолвное заклинание «%s».",
   "magic.reincarnation_magic.silent_learned": "Освоен безмолвный каст — %s.",
   "magic.reincarnation_magic.spoken_hint": "%s маны · Безмолвный каст после 5 молвных",
-  "magic.reincarnation_magic.silent_hint": "%s маны · Молвный и безмолвный каст"
+  "magic.reincarnation_magic.silent_hint": "%s маны · Молвный и безмолвный каст",
+  "generator.reincarnation_magic.continents": "Континенты перерождения"
 }

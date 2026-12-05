@@ -38,5 +38,6 @@
   "magic.reincarnation_magic.practice_needed": "Practice spoken casting to unlock silent %s.",
   "magic.reincarnation_magic.silent_learned": "Silent casting unlocked: %s",
   "magic.reincarnation_magic.spoken_hint": "%s mana · Silent casting after 5 spoken casts",
-  "magic.reincarnation_magic.silent_hint": "%s mana · Spoken or silent casting"
+  "magic.reincarnation_magic.silent_hint": "%s mana · Spoken or silent casting",
+  "generator.reincarnation_magic.continents": "Reincarnation Continents"
 }
